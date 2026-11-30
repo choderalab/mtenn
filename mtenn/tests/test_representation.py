@@ -3,13 +3,14 @@ import pydantic
 import pytest
 
 from mtenn.config import (
-    DGLGATRepresentationConfig,
     GATRepresentationConfig,
     E3NNRepresentationConfig,
     SchNetRepresentationConfig,
 )
 
 skip_dgl = importlib.util.find_spec("dgl") is None
+if not skip_dgl:
+    from mtenn.config import DGLGATRepresentationConfig
 
 
 @pytest.mark.skipif(skip_dgl, reason="DGL not found, skipping DGL GAT tests.")

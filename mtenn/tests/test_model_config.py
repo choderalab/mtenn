@@ -5,7 +5,6 @@ import pytest
 from mtenn.config import (
     ModelConfig,
     LigandOnlyModelConfig,
-    DGLGATRepresentationConfig,
     GATRepresentationConfig,
     E3NNRepresentationConfig,
     SchNetRepresentationConfig,
@@ -15,6 +14,8 @@ from mtenn.strategy import ComplexOnlyStrategy, ConcatStrategy, DeltaStrategy
 
 
 skip_dgl = importlib.util.find_spec("dgl") is None
+if not skip_dgl:
+    from mtenn.config import DGLGATRepresentationConfig
 
 
 def test_random_seed_gat():
