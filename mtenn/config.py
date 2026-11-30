@@ -895,7 +895,7 @@ class GATRepresentationConfig(RepresentationConfigBase):
 
 
 # Hacky check for now, probably want to migrate this to something optional later
-if importlib.util.find_spec("dgl") is None:
+if importlib.util.find_spec("dgl") is not None:
 
     class DGLGATRepresentationConfig(RepresentationConfigBase):
         """
