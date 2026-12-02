@@ -3,17 +3,15 @@ channels:
   - conda-forge
 dependencies:
   - pytorch
-  - torchdata <=0.9.0 # removed some stuff that dgl uses
+  - torchdata
+  - pyg-lib
   - pytorch_geometric
-  - pytorch_cluster
   - pytorch_scatter
   - pytorch_sparse
   - pydantic >=2.0.0a0
   - numpy
   - h5py
   - e3nn
-  - dgllife
-  - dgl
   - rdkit
   - ase
   - fsspec
