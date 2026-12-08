@@ -86,9 +86,34 @@ class Model(torch.nn.Module):
                 parts = Model._split_parts(tmp_comp)
             parts_rep = [self.get_representation(self._fix_device(p)) for p in parts]
 
-        energy_val = self.strategy(complex_rep, *parts_rep)
+        if "batch" in complex_rep:
+            energy_val = []
+            for batch_id in complex_rep["batch"].unique():
+                batch_complex_rep = {}
+                for k, v in complex_rep.items():
+                    if type(v) is not torch.Tensor:
+                        batch_complex_rep[k] = v[batch_id]
+                    else:
+                        idx = complex_rep["batch"] == batch_id
+                        batch_complex_rep[k] = v[~idx]
+
+                batch_parts_rep = []
+                for rep in parts_rep:
+                    cur_rep = {}
+                    for k, v in complex_rep.items():
+                        if type(v) is not torch.Tensor:
+                            cur_rep[k] = v[batch_id]
+                        else:
+                            idx = complex_rep["batch"] == batch_id
+                            cur_rep[k] = v[~idx]
+
+                    batch_parts_rep += [cur_rep]
+
+                energy_val += [self.strategy(batch_complex_rep, *batch_parts_rep)]
+        else:
+            energy_val = [self.strategy(complex_rep, *parts_rep)]
         if self.readout:
-            return self.readout(energy_val), [energy_val]
+            return [self.readout(v) for v in energy_val], [energy_val]
         else:
             return energy_val, [energy_val]
 
