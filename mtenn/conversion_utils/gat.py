@@ -64,7 +64,9 @@ class GAT(torch.nn.Module):
             Model prediction
         """
         # Run through GNN
-        graph_pred = self.gnn(x=data["x"], edge_index=data["edge_index"])
+        graph_pred = self.gnn(
+            x=data["x"], edge_index=data["edge_index"], batch=data.get("batch")
+        )
         # Take mean of feature values across nodes
         graph_pred = graph_pred.mean(dim=0)
         # Make final prediction
