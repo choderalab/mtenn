@@ -44,7 +44,7 @@ def test_mean_combination(models_and_inputs):
     model_test, model_ref, inp_list, target, _, loss_func, _ = models_and_inputs
 
     # Ref calc
-    pred_list = [model_ref(X)[0] for X in inp_list]
+    pred_list = [model_ref(X)[0][0] for X in inp_list]
     pred_ref = torch.stack(pred_list).mean(axis=0)
     loss = loss_func(pred_ref, target)
     loss.backward()
@@ -73,7 +73,7 @@ def test_max_combination(models_and_inputs):
     model_test, model_ref, inp_list, target, _, loss_func, _ = models_and_inputs
 
     # Ref calc
-    pred_list = [model_ref(X)[0] for X in inp_list]
+    pred_list = [model_ref(X)[0][0] for X in inp_list]
     pred = torch.logsumexp(torch.stack(pred_list), axis=0)
     loss = loss_func(pred, target)
     loss.backward()
@@ -105,7 +105,7 @@ def test_boltzmann_combination(models_and_inputs):
     model_test, model_ref, inp_list, target, _, loss_func, _ = models_and_inputs
 
     # Ref calc
-    pred_list = [model_ref(X)[0] for X in inp_list]
+    pred_list = [model_ref(X)[0][0] for X in inp_list]
     adj_preds = -torch.stack(pred_list).flatten()
     Q = torch.logsumexp(adj_preds, dim=0)
     w = (adj_preds - Q).exp()
@@ -146,7 +146,7 @@ def test_boltzmann_combination_multi_loss(models_and_inputs):
     ) = models_and_inputs
 
     # Ref calc
-    pred_list = [model_ref(X)[0] for X in inp_list]
+    pred_list = [model_ref(X)[0][0] for X in inp_list]
     adj_preds = -torch.stack(pred_list).flatten()
     Q = torch.logsumexp(adj_preds, dim=0)
     w = (adj_preds - Q).exp()
