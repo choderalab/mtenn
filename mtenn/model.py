@@ -86,12 +86,14 @@ class Model(torch.nn.Module):
                 parts = Model._split_parts(tmp_comp)
             parts_rep = [self.get_representation(self._fix_device(p)) for p in parts]
 
-        if "batch" in complex_rep:
+        if "batch" in tmp_comp:
             energy_val = []
             for batch_id in complex_rep["batch"].unique():
                 batch_complex_rep = {}
                 for k, v in complex_rep.items():
-                    if type(v) is not torch.Tensor:
+                    if (type(v) is not torch.Tensor) or (
+                        v.shape[0] == len(complex_rep["batch"].unique())
+                    ):
                         batch_complex_rep[k] = v[batch_id]
                     else:
                         idx = complex_rep["batch"] == batch_id
