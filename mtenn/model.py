@@ -88,7 +88,7 @@ class Model(torch.nn.Module):
 
         if "batch" in tmp_comp:
             energy_val = []
-            for batch_id in complex_rep["batch"].unique():
+            for batch_id in tmp_comp["batch"].unique():
                 batch_complex_rep = {}
                 for k, v in complex_rep.items():
                     if (type(v) is not torch.Tensor) or (
