@@ -108,7 +108,38 @@ def toy_inputs():
         "target": 0.0,
     }
 
-    return complex_pose, prot_pose, lig_pose
+    return (complex_pose, prot_pose, lig_pose)
+
+
+@pytest.fixture
+def toy_inputs_batched():
+    """
+    Small toy inputs so we can test the different functionalities of the Model classes.
+    The actual testing for the real Representation/Strategy/Readouts should all be done
+    in their respective test files.
+    """
+
+    # Match dtype with defaults for torch models
+    complex_pose = {
+        "x": torch.arange(10, dtype=torch.float32),
+        "lig": torch.tensor([False] * 7 + [True] * 3),
+        "target": 0.0,
+        "batch": torch.tensor([0, 0, 1, 1, 2, 2, 2, 0, 1, 2]),
+    }
+    prot_pose = {
+        "x": torch.arange(7, dtype=torch.float32),
+        "lig": torch.tensor([False] * 7),
+        "target": 0.0,
+        "batch": torch.tensor([0, 0, 1, 1, 2, 2, 2]),
+    }
+    lig_pose = {
+        "x": torch.arange(7, 10, dtype=torch.float32),
+        "lig": torch.tensor([True] * 3),
+        "target": 0.0,
+        "batch": torch.tensor([0, 1, 2]),
+    }
+
+    return (complex_pose, prot_pose, lig_pose)
 
 
 def test_model_split_part(toy_inputs):
@@ -140,6 +171,18 @@ def test_model_forward_explicit_parts(toy_model_setup, toy_inputs):
     pred = model(*toy_inputs)  # complex, protein, lig
     target = toy_inputs[0]["x"].sum() - (
         toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
+    )
+
+    assert pred[0] == target + 5
+    assert pred[1] == [target]
+
+
+def test_model_forward_explicit_parts_batched(toy_model_setup, toy_inputs_batched):
+    model = Model(**toy_model_setup)
+
+    pred = model(*toy_inputs_batched)  # complex, protein, lig
+    target = toy_inputs_batched[0]["x"].sum() - (
+        toy_inputs_batched[1]["x"].sum() + toy_inputs_batched[2]["x"].sum()
     )
 
     assert pred[0] == target + 5
