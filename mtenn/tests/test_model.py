@@ -142,8 +142,8 @@ def test_model_forward_explicit_parts(toy_model_setup, toy_inputs):
         toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
     )
 
-    assert pred[0] == [target + 5]
-    assert pred[1] == [[target]]
+    assert pred[0] == target + 5
+    assert pred[1] == [target]
 
 
 def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
@@ -154,8 +154,8 @@ def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
         toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
     )
 
-    assert pred[0] == [target + 5]
-    assert pred[1] == [[target]]  # this is pre-Readout
+    assert pred[0] == target + 5
+    assert pred[1] == [target]  # this is pre-Readout
 
 
 def test_model_forward_no_readout(toy_model_setup, toy_inputs):
@@ -169,8 +169,8 @@ def test_model_forward_no_readout(toy_model_setup, toy_inputs):
         toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
     )
 
-    assert pred[0] == [target]
-    assert pred[1] == [[target]]
+    assert pred[0] == target
+    assert pred[1] == [target]
 
 
 def test_grouped_model_building(toy_grouped_model_setup):
