@@ -114,8 +114,10 @@ class Model(torch.nn.Module):
                 energy_val += [self.strategy(batch_complex_rep, *batch_parts_rep)]
         else:
             energy_val = [self.strategy(complex_rep, *parts_rep)]
+
+        energy_val = torch.stack(energy_val, dim=0)
         if self.readout:
-            return [self.readout(v) for v in energy_val], [energy_val]
+            return self.readout(energy_val), [energy_val]
         else:
             return energy_val, [energy_val]
 
