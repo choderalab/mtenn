@@ -30,6 +30,8 @@ expected to be a ``torch.Tensor``:
  - ``position``: positions of each node
  - ``batch``: batch for each node
  - ``edge_index``: precomputed edges
+ - ``ligand_index``: boolean index noting which nodes belong to the ligand (True) vs the
+ protein (False)
 """
 ModelInput = namedtuple(
     "ModelInput",
@@ -41,6 +43,7 @@ ModelInput = namedtuple(
         "position",
         "batch",
         "edge_index",
+        "ligand_index",
     ],
     defaults=[None] * 6,
 )
