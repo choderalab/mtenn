@@ -23,9 +23,9 @@ from collections import namedtuple
 ModelInput = namedtuple(
     "ModelInput",
     [
-        "node_inputs",
+        "node_features",
         "node_attributes",
-        "edge_inputs",
+        "edge_features",
         "edge_attributes",
         "position",
         "batch",
