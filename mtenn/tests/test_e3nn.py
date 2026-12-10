@@ -31,7 +31,7 @@ def e3nn_kwargs():
 @pytest.fixture
 def model_input():
     return ModelInput(
-        node_features=torch.rand((10, 1), dtype=torch.float32),
+        node_features=torch.rand((10, 11), dtype=torch.float32),
         position=torch.rand((10, 3), dtype=torch.float32),
     )
 
