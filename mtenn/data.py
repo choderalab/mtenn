@@ -40,4 +40,5 @@ ModelInput = namedtuple(
         "position",
         "batch",
     ],
+    defaults=[None] * 6,
 )
