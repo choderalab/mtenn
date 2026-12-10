@@ -8,6 +8,7 @@ from copy import deepcopy
 import torch
 from e3nn.nn.models.gate_points_2101 import Network
 
+from mtenn.data import ModelInput
 from mtenn.model import GroupedModel, Model
 from mtenn.strategy import ComplexOnlyStrategy, ConcatStrategy, DeltaStrategy
 
@@ -61,30 +62,31 @@ class E3NN(Network):
             self.model_parameters = model_kwargs
             self.load_state_dict(model.state_dict())
 
-    def forward(self, data):
+    def forward(self, data: ModelInput):
         """
         Make a prediction of the target property based on an input structure.
 
         Parameters
         ----------
-        data : dict[str, torch.Tensor]
-            This dictionary should at minimum contain entries for:
-
-            * ``"pos"``: Atom coordinates
-
-            * ``"x"``: One-hot encoding of atomic numbers
-
-            And optionally ``"z"``, which stores the node attributes.
+        data : ModelInput
+            Input to e3nn model. Must have ``node_features`` and ``position`` set, with
+            support for ``node_attributes`` and ``batch``.
 
         Returns
         -------
         torch.Tensor
             Model prediction
         """
-        x = super(E3NN, self).forward(data)
-        copy = deepcopy(data)
-        copy["x"] = torch.clone(x)
-        return copy
+        model_inp_dict = {"pos": data.position, "x": data.node_features}
+        if data.batch is not None:
+            model_inp_dict["batch"] = data.batch
+        if data.node_attributes is not None:
+            model_inp_dict["z"] = data.node_attributes
+
+        x = super().forward(model_inp_dict)
+        # copy = deepcopy(model_inp_dict)
+        # model_inp_dict["x"] = x
+        return ModelInput(**data._asdict() | {"node_features": x})
 
     @property
     def output_dim(self):
