@@ -20,6 +20,16 @@ from collections import namedtuple
 #     Class defining an input to any :py:class:`mtenn.model.Model` subclass.
 #     """
 
+"""
+namedtuple class that defines expected/available input across models. All data is
+expected to be a ``torch.Tensor``:
+ - ``node_features``/``edge_features``: features that serve as inputs to the model,
+ these will be the inputs/outputs for each successive layer of the model
+ - ``node_attributes``/``edge_attributes``: constant descriptors of nodes/edges, these
+ don't change with model layers
+ - ``position``: positions of each node
+ - ``batch``: batch for each node
+"""
 ModelInput = namedtuple(
     "ModelInput",
     [
