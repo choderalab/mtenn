@@ -87,4 +87,7 @@ def test_forward_maintains_original_data(e3nn_kwargs, model_input):
     orig_data = deepcopy(model_input)
 
     model_pred = model(model_input)
+    # Make sure data features were changed in pred but not in orig
     assert model_pred.node_features.shape != orig_data.node_features.shape
+    # Make sure position data stays unchanged
+    assert torch.all(model_pred.position == orig_data.position)
