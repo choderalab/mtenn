@@ -33,17 +33,16 @@ expected to be a ``torch.Tensor``:
  - ``ligand_index``: boolean index noting which nodes belong to the ligand (True) vs the
  protein (False)
 """
+_feature_names = [
+    "node_features",
+    "node_attributes",
+    "edge_features",
+    "edge_attributes",
+    "position",
+    "batch",
+    "edge_index",
+    "ligand_index",
+]
 ModelInput = namedtuple(
-    "ModelInput",
-    [
-        "node_features",
-        "node_attributes",
-        "edge_features",
-        "edge_attributes",
-        "position",
-        "batch",
-        "edge_index",
-        "ligand_index",
-    ],
-    defaults=[None] * 6,
+    "ModelInput", _feature_names, defaults=[None] * len(_feature_names)
 )
