@@ -3,18 +3,31 @@ Classes for describing the inputs that get passed to models. The goal is to form
 the inputs that are expected by any :py:class:`mtenn.model.Model` subclass to better
 unify the framework.
 """
+from collections import namedtuple
 
-from pydantic import (
-    field_serializer,
-    field_validator,
-    model_validator,
-    ConfigDict,
-    BaseModel,
-    Field,
+# from pydantic import (
+#     field_serializer,
+#     field_validator,
+#     model_validator,
+#     ConfigDict,
+#     BaseModel,
+#     Field,
+# )
+
+
+# class ModelInput(BaseModel):
+#     """
+#     Class defining an input to any :py:class:`mtenn.model.Model` subclass.
+#     """
+
+ModelInput = namedtuple(
+    "ModelInput",
+    [
+        "node_inputs",
+        "node_attributes",
+        "edge_inputs",
+        "edge_attributes",
+        "position",
+        "batch",
+    ],
 )
-
-
-class ModelInput(BaseModel):
-    """
-    Class defining an input to any :py:class:`mtenn.model.Model` subclass.
-    """
