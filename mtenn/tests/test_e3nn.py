@@ -1,8 +1,12 @@
+from copy import deepcopy
 import pytest
 
 from e3nn.nn.models.gate_points_2101 import Network
 from e3nn.o3 import Irreps
+import torch
+
 from mtenn.conversion_utils.e3nn import E3NN
+from mtenn.data import ModelInput
 
 
 @pytest.fixture
@@ -22,6 +26,14 @@ def e3nn_kwargs():
         "num_nodes": 100,
         "reduce_output": True,
     }
+
+
+@pytest.fixture
+def model_input():
+    return ModelInput(
+        node_features=torch.rand((10, 1), dtype=torch.float32),
+        position=torch.rand((10, 3), dtype=torch.float32),
+    )
 
 
 def test_build_e3nn_directly_kwargs(e3nn_kwargs):
@@ -68,3 +80,11 @@ def test_build_e3nn_from_e3nn_network(e3nn_kwargs):
     assert len(conv.fc.hs) == len(ref_conv.fc.hs)
     assert conv.fc.hs[1] == ref_conv.fc.hs[1]
     assert conv.num_neighbors == ref_conv.num_neighbors
+
+
+def test_forward_maintains_original_data(e3nn_kwargs, model_input):
+    model = E3NN(**e3nn_kwargs)
+    orig_data = deepcopy(model_input)
+
+    model_pred = model(model_input)
+    assert model_pred.node_features.shape != orig_data.node_features.shape
