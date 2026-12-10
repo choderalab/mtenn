@@ -29,6 +29,7 @@ expected to be a ``torch.Tensor``:
  don't change with model layers
  - ``position``: positions of each node
  - ``batch``: batch for each node
+ - ``edge_index``: precomputed edges
 """
 ModelInput = namedtuple(
     "ModelInput",
@@ -39,6 +40,7 @@ ModelInput = namedtuple(
         "edge_attributes",
         "position",
         "batch",
+        "edge_index",
     ],
     defaults=[None] * 6,
 )
