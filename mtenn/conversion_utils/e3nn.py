@@ -92,10 +92,6 @@ class E3NN(Network):
     def output_dim(self):
         return self.irreps_out
 
-    @property
-    def extract_key(self):
-        return "x"
-
     def _get_representation(self):
         """
         Copy model and remove last layer.
@@ -199,9 +195,7 @@ class E3NN(Network):
         # Calculate input size as 3 * dimensionality of output of Representation
         #  (last layer in Representation is 2nd to last in original model)
         input_size = 3 * self.layers[-2].irreps_out.dim
-        return ConcatStrategy(
-            input_size=input_size, extract_key="x", layer_norm=layer_norm
-        )
+        return ConcatStrategy(input_size=input_size, layer_norm=layer_norm)
 
     @staticmethod
     def get_model(
