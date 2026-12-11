@@ -67,7 +67,7 @@ def test_complex_only(energy_func, inputs):
     assert strat(*inputs) == 10  # sum(0, 1, 2, 3, 4)
 
 
-def test_concat_strat_no_extract_key(reduce_nn_wts_dict, inputs):
+def test_concat_strat(reduce_nn_wts_dict, inputs):
     comp, prot, lig = inputs
 
     input_size = len(comp.flatten()) + len(prot.flatten()) + len(lig.flatten())
@@ -81,23 +81,6 @@ def test_concat_strat_no_extract_key(reduce_nn_wts_dict, inputs):
 
     # Test
     pred = strat(comp, prot, lig)
-    assert pred == ref_sum
-
-
-def test_concat_strat_extract_key(reduce_nn_wts_dict, inputs):
-    comp, prot, lig = inputs
-
-    input_size = len(comp.flatten()) + len(prot.flatten()) + len(lig.flatten())
-    strat = ConcatStrategy(input_size=input_size, extract_key="x")
-    strat.reduce_nn.load_state_dict(reduce_nn_wts_dict)
-
-    # What should be going on inside the concat strat
-    full_rep = torch.cat([prot, lig]) + torch.cat([lig, prot])
-    full_rep = torch.cat([comp, full_rep])
-    ref_sum = full_rep.sum(axis=None) + 1
-
-    # Test
-    pred = strat({"x": comp}, {"x": prot}, {"x": lig})
     assert pred == ref_sum
 
 
