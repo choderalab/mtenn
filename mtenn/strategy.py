@@ -71,8 +71,8 @@ class DeltaStrategy(Strategy):
             Predicted :math:`\\Delta G` value
         """
         # Get energy predictions for each representation
-        complex_pred = self.energy_func(comp)
-        parts_preds = [self.energy_func(p) for p in parts]
+        complex_pred = self.energy_func(comp).node_features
+        parts_preds = [self.energy_func(p).node_features for p in parts]
         # Replace invalid predictions with 0
         parts_preds = [
             p if len(p.flatten()) > 0 else torch.zeros_like(complex_pred)

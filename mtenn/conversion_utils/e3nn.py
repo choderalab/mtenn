@@ -134,7 +134,7 @@ class E3NN(Network):
         conv_kwargs = deepcopy(self.model_parameters)
         conv_kwargs["layers"] = 0
 
-        new_model = Network(**conv_kwargs)
+        new_model = E3NN(**conv_kwargs)
 
         if layer_norm:
             new_model.layers[0] = E3NNLayerNorm(final_conv.layers[-1].irreps_in.dim)
