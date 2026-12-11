@@ -142,7 +142,10 @@ class E3NN(Network):
         else:
             new_model.layers[0] = final_conv.layers[-1]
 
-        return new_model
+        def extract_tensor_from_model_output(data):
+            return new_model(data).node_features
+
+        return extract_tensor_from_model_output
 
     def _get_delta_strategy(self, layer_norm=False):
         """
