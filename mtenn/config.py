@@ -718,19 +718,7 @@ class SplitModelConfig(ModelConfigBase):
                 )
 
                 strategy = mtenn.strategy.SplitConcatStrategy(
-                    input_size=input_size,
-                    complex_extract_key=complex_conv_model.extract_key,
-                    ligand_extract_key=(
-                        ligand_conv_model.extract_key
-                        if ligand_conv_model is not None
-                        else complex_conv_model.extract_key
-                    ),
-                    protein_extract_key=(
-                        protein_conv_model.extract_key
-                        if protein_conv_model is not None
-                        else complex_conv_model.extract_key
-                    ),
-                    layer_norm=self.strategy_layer_norm,
+                    input_size=input_size, layer_norm=self.strategy_layer_norm
                 )
             case StrategyConfig.complex:
                 strategy = mtenn.strategy.ComplexOnlyStrategy(
