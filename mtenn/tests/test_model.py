@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from mtenn.data import ModelInput
 from mtenn.model import GroupedModel, LigandOnlyModel, Model
 from mtenn.representation import Representation
 from mtenn.strategy import Strategy
@@ -23,7 +24,7 @@ def toy_model_setup():
             super().__init__()
 
         def forward(self, data):
-            return torch.nn.Identity()(data["x"])
+            return torch.nn.Identity()(data.node_features)
 
     class ToyStrategy(Strategy):
         """
@@ -92,21 +93,18 @@ def toy_inputs():
     """
 
     # Match dtype with defaults for torch models
-    complex_pose = {
-        "x": torch.arange(10, dtype=torch.float32),
-        "lig": torch.tensor([False] * 7 + [True] * 3),
-        "target": 0.0,
-    }
-    prot_pose = {
-        "x": torch.arange(7, dtype=torch.float32),
-        "lig": torch.tensor([False] * 7),
-        "target": 0.0,
-    }
-    lig_pose = {
-        "x": torch.arange(7, 10, dtype=torch.float32),
-        "lig": torch.tensor([True] * 3),
-        "target": 0.0,
-    }
+    complex_pose = ModelInput(
+        node_features=torch.arange(10, dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7 + [True] * 3),
+    )
+    prot_pose = ModelInput(
+        node_features=torch.arange(7, dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7),
+    )
+    lig_pose = ModelInput(
+        node_features=torch.arange(7, 10, dtype=torch.float32),
+        ligand_index=torch.tensor([True] * 3),
+    )
 
     return complex_pose, prot_pose, lig_pose
 
@@ -115,13 +113,13 @@ def test_model_split_part(toy_inputs):
     complex_pose, prot_pose, lig_pose = toy_inputs
 
     prot_split, lig_split = Model._split_parts(complex_pose)
-    assert (prot_pose["x"] == prot_split["x"]).all()
-    assert (lig_pose["x"] == lig_split["x"]).all()
+    assert (prot_pose.node_features == prot_split.node_features).all()
+    assert (lig_pose.node_features == lig_split.node_features).all()
 
 
 def test_cant_split_without_lig():
     with pytest.raises(RuntimeError):
-        Model._split_parts({})
+        Model._split_parts(ModelInput())
 
 
 def test_model_building(toy_model_setup):
@@ -131,15 +129,15 @@ def test_model_building(toy_model_setup):
 def test_model_get_representation(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
     for inp in toy_inputs:
-        assert (model.get_representation(inp) == inp["x"]).all()
+        assert (model.get_representation(inp) == inp.node_features).all()
 
 
 def test_model_forward_explicit_parts(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
 
     pred = model(*toy_inputs)  # complex, protein, lig
-    target = toy_inputs[0]["x"].sum() - (
-        toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
+    target = toy_inputs[0].node_features.sum() - (
+        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
     )
 
     assert pred[0] == target + 5
@@ -150,8 +148,8 @@ def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
 
     pred = model(toy_inputs[0])  # just complex
-    target = toy_inputs[0]["x"].sum() - (
-        toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
+    target = toy_inputs[0].node_features.sum() - (
+        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
     )
 
     assert pred[0] == target + 5
@@ -165,8 +163,8 @@ def test_model_forward_no_readout(toy_model_setup, toy_inputs):
     )
 
     pred = model(toy_inputs[0])  # just complex
-    target = toy_inputs[0]["x"].sum() - (
-        toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum()
+    target = toy_inputs[0].node_features.sum() - (
+        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
     )
 
     assert pred[0] == target
@@ -190,8 +188,8 @@ def test_grouped_model_forward(toy_grouped_model_setup, toy_inputs):
 
     # Each individual pose should return this, which should also then be the mean
     target = (
-        toy_inputs[0]["x"].sum()
-        - (toy_inputs[1]["x"].sum() + toy_inputs[2]["x"].sum())
+        toy_inputs[0].node_features.sum()
+        - (toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum())
         + 5
     )
 
@@ -232,7 +230,7 @@ def test_lig_only_model_forward(toy_model_setup, toy_inputs):
 
     pred = model(toy_inputs[0])
 
-    target = toy_inputs[0]["x"].sum()
+    target = toy_inputs[0].node_features.sum()
 
     assert pred[0] == target + 5
     assert pred[1] == [target]  # this is pre-Readout
@@ -247,7 +245,7 @@ def test_lig_only_model_forward_no_readout(toy_model_setup, toy_inputs):
 
     pred = model(toy_inputs[0])
 
-    target = toy_inputs[0]["x"].sum()
+    target = toy_inputs[0].node_features.sum()
 
     assert pred[0] == target
     assert pred[1] == [target]  # this is pre-Readout
