@@ -7,6 +7,7 @@ import os
 import torch
 
 from mtenn.combination import Combination
+from mtenn.data import ModelInput
 from mtenn.representation import Representation
 from mtenn.strategy import ComplexOnlyStrategy, Strategy
 from mtenn.readout import Readout
@@ -118,13 +119,13 @@ class Model(torch.nn.Module):
 
         device = next(self.parameters()).device
         tmp_data = {}
-        for k, v in data.items():
+        for k, v in data._asdict().items():
             try:
                 tmp_data[k] = v.to(device)
             except AttributeError:
                 tmp_data[k] = v
 
-        return tmp_data
+        return ModelInput(**tmp_data)
 
     @staticmethod
     def _split_parts(comp):
