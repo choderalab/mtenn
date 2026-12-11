@@ -8,6 +8,7 @@ from copy import deepcopy
 import torch
 from torch_geometric.nn.models import GAT as PygGAT
 
+from mtenn.data import ModelInput
 from mtenn.model import LigandOnlyModel
 
 
@@ -43,20 +44,14 @@ class GAT(torch.nn.Module):
         # Predict from mean of node features
         self.predict = torch.nn.Linear(self.gnn.out_channels, 1)
 
-    def forward(self, data):
+    def forward(self, data: ModelInput):
         """
         Make a prediction of the target property based on an input molecule graph.
 
         Parameters
         ----------
-        data : dict[str, torch.Tensor]
-            This dictionary should at minimum contain entries for:
-
-            * ``"x"``: Atom coordinates, shape of (num_atoms, num_features)
-
-            * ``"edge_index"``: All edges in the graph, shape of (2, num_edges) with the
-            first row giving the source node indices and the second row giving the
-            destination node indices for each edge
+        data : ModelInput
+            Input to GAT model. Must have ``node_features`` and ``edge_index`` set.
 
         Returns
         -------
@@ -64,7 +59,7 @@ class GAT(torch.nn.Module):
             Model prediction
         """
         # Run through GNN
-        graph_pred = self.gnn(x=data["x"], edge_index=data["edge_index"])
+        graph_pred = self.gnn(x=data.node_features, edge_index=data.edge_index)
         # Take mean of feature values across nodes
         graph_pred = graph_pred.mean(dim=0)
         # Make final prediction

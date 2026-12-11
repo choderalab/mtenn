@@ -7,6 +7,8 @@ import abc
 from itertools import permutations
 import torch
 
+from mtenn.data import ModelInput
+
 
 class Strategy(torch.nn.Module, abc.ABC):
     """
@@ -73,6 +75,12 @@ class DeltaStrategy(Strategy):
         # Get energy predictions for each representation
         complex_pred = self.energy_func(comp)
         parts_preds = [self.energy_func(p) for p in parts]
+
+        # Extract tensors from predictions as necessary
+        if isinstance(complex_pred, ModelInput):
+            complex_pred = complex_pred.node_features
+            parts_preds = [p.node_features for p in parts_preds]
+
         # Replace invalid predictions with 0
         parts_preds = [
             p if len(p.flatten()) > 0 else torch.zeros_like(complex_pred)
@@ -168,6 +176,13 @@ class SplitDeltaStrategy(Strategy):
         lig_pred = self.ligand_energy_func(lig)
         prot_pred = self.protein_energy_func(prot)
 
+        if isinstance(complex_pred, ModelInput):
+            complex_pred = complex_pred.node_features
+        if isinstance(lig_pred, ModelInput):
+            lig_pred = lig_pred.node_features
+        if isinstance(prot_pred, ModelInput):
+            prot_pred = prot_pred.node_features
+
         # Calculate delta G
         dG_pred = complex_pred - (lig_pred + prot_pred)
         return dG_pred
@@ -205,7 +220,7 @@ class ConcatStrategy(Strategy):
     initialize a one-layer linear network of the appropriate dimensionality.
     """
 
-    def __init__(self, input_size, extract_key=None, layer_norm=False):
+    def __init__(self, input_size, layer_norm=False):
         """
         Set the key to use to access vector representations if ``dict`` s are passed to
         the ``forward`` call.
@@ -214,8 +229,6 @@ class ConcatStrategy(Strategy):
         ----------
         input_size : int
             Input size of linear model
-        extract_key : str, optional
-            Key to use to extract representation from a dict
         layer_norm: bool, default=False
             Apply a ``LayerNorm`` normalization before passing through the linear layer
 
@@ -227,7 +240,6 @@ class ConcatStrategy(Strategy):
             )
         else:
             self.reduce_nn = torch.nn.Linear(input_size, 1)
-        self.extract_key = extract_key
 
     def forward(self, comp, *parts):
         """
@@ -250,9 +262,9 @@ class ConcatStrategy(Strategy):
             Predicted :math:`\\Delta G` value
         """
         # Extract representation from dict
-        if self.extract_key and isinstance(comp, dict):
-            comp = comp[self.extract_key]
-            parts = [p[self.extract_key] for p in parts]
+        if isinstance(comp, ModelInput):
+            comp = comp.node_features
+            parts = [p.node_features for p in parts]
 
         # Flatten tensors
         comp = comp.flatten()
@@ -294,9 +306,6 @@ class SplitConcatStrategy(Strategy):
     def __init__(
         self,
         input_size,
-        complex_extract_key=None,
-        ligand_extract_key=None,
-        protein_extract_key=None,
         layer_norm=False,
     ):
         """
@@ -307,12 +316,6 @@ class SplitConcatStrategy(Strategy):
         ----------
         input_size : int
             Input size of linear model
-        complex_extract_key : str, optional
-            Key to use to extract representation from a dict for the complex
-        ligand_extract_key : str, optional
-            Key to use to extract representation from a dict for the ligand
-        protein_extract_key : str, optional
-            Key to use to extract representation from a dict for the protein
         layer_norm: bool, default=False
             Apply a ``LayerNorm`` normalization before passing through the linear layer
 
@@ -324,11 +327,6 @@ class SplitConcatStrategy(Strategy):
             )
         else:
             self.reduce_nn = torch.nn.Linear(input_size, 1)
-        self.extract_keys = [
-            complex_extract_key,
-            ligand_extract_key,
-            protein_extract_key,
-        ]
 
     def forward(self, comp, ligand, protein):
         """
@@ -349,15 +347,21 @@ class SplitConcatStrategy(Strategy):
             Predicted :math:`\\Delta G` value
         """
         # Extract representation from dict
-        all_reps = []
-        for extract_key, rep in zip(self.extract_keys, [comp, ligand, protein]):
-            if (extract_key is not None) and isinstance(rep, dict):
-                all_reps.append(rep[self.extract_key].flatten())
-            else:
-                all_reps.append(rep.flatten())
+        if isinstance(comp, ModelInput):
+            comp = comp.node_features
+        else:
+            comp = comp.flatten()
+        if isinstance(ligand, ModelInput):
+            ligand = ligand.node_features
+        else:
+            ligand = ligand.flatten()
+        if isinstance(protein, ModelInput):
+            protein = protein.node_features
+        else:
+            protein = protein.flatten()
 
         # Concat comp w/ permut-invariant parts representation
-        full_embedded = torch.cat(all_reps)
+        full_embedded = torch.cat([comp, ligand, protein])
 
         return self.reduce_nn(full_embedded)
 

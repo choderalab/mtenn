@@ -8,6 +8,7 @@ from copy import deepcopy
 import torch
 from e3nn.nn.models.gate_points_2101 import Network
 
+from mtenn.data import ModelInput
 from mtenn.model import GroupedModel, Model
 from mtenn.strategy import ComplexOnlyStrategy, ConcatStrategy, DeltaStrategy
 
@@ -61,38 +62,35 @@ class E3NN(Network):
             self.model_parameters = model_kwargs
             self.load_state_dict(model.state_dict())
 
-    def forward(self, data):
+    def forward(self, data: ModelInput):
         """
         Make a prediction of the target property based on an input structure.
 
         Parameters
         ----------
-        data : dict[str, torch.Tensor]
-            This dictionary should at minimum contain entries for:
-
-            * ``"pos"``: Atom coordinates
-
-            * ``"x"``: One-hot encoding of atomic numbers
-
-            And optionally ``"z"``, which stores the node attributes.
+        data : ModelInput
+            Input to e3nn model. Must have ``node_features`` and ``position`` set, with
+            support for ``node_attributes`` and ``batch``.
 
         Returns
         -------
         torch.Tensor
             Model prediction
         """
-        x = super(E3NN, self).forward(data)
-        copy = deepcopy(data)
-        copy["x"] = torch.clone(x)
-        return copy
+        model_inp_dict = {"pos": data.position, "x": data.node_features}
+        if data.batch is not None:
+            model_inp_dict["batch"] = data.batch
+        if data.node_attributes is not None:
+            model_inp_dict["z"] = data.node_attributes
+
+        x = super().forward(model_inp_dict)
+        # copy = deepcopy(model_inp_dict)
+        # model_inp_dict["x"] = x
+        return ModelInput(**data._asdict() | {"node_features": x})
 
     @property
     def output_dim(self):
         return self.irreps_out
-
-    @property
-    def extract_key(self):
-        return "x"
 
     def _get_representation(self):
         """
@@ -132,7 +130,7 @@ class E3NN(Network):
         conv_kwargs = deepcopy(self.model_parameters)
         conv_kwargs["layers"] = 0
 
-        new_model = Network(**conv_kwargs)
+        new_model = E3NN(**conv_kwargs)
 
         if layer_norm:
             new_model.layers[0] = E3NNLayerNorm(final_conv.layers[-1].irreps_in.dim)
@@ -197,9 +195,7 @@ class E3NN(Network):
         # Calculate input size as 3 * dimensionality of output of Representation
         #  (last layer in Representation is 2nd to last in original model)
         input_size = 3 * self.layers[-2].irreps_out.dim
-        return ConcatStrategy(
-            input_size=input_size, extract_key="x", layer_norm=layer_norm
-        )
+        return ConcatStrategy(input_size=input_size, layer_norm=layer_norm)
 
     @staticmethod
     def get_model(

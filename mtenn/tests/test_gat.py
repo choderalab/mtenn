@@ -3,6 +3,7 @@ import rdkit.Chem as Chem
 import torch
 from torch_geometric.nn.models import GAT as PygGAT
 
+from mtenn.data import ModelInput
 from mtenn.conversion_utils.gat import GAT
 
 
@@ -32,7 +33,7 @@ def model_input():
     # Format bonds in correct shape
     bond_list_tensor = torch.tensor(bond_idxs).t()
 
-    return {"x": feature_tensor, "edge_index": bond_list_tensor, "smiles": smiles}
+    return ModelInput(node_features=feature_tensor, edge_index=bond_list_tensor)
 
 
 def test_build_gat_directly_kwargs():

@@ -1,8 +1,13 @@
+from copy import deepcopy
 import pytest
 
 from e3nn.nn.models.gate_points_2101 import Network
 from e3nn.o3 import Irreps
+import torch
+
 from mtenn.conversion_utils.e3nn import E3NN
+from mtenn.data import ModelInput
+from mtenn.model import Model
 
 
 @pytest.fixture
@@ -22,6 +27,15 @@ def e3nn_kwargs():
         "num_nodes": 100,
         "reduce_output": True,
     }
+
+
+@pytest.fixture
+def model_input():
+    return ModelInput(
+        node_features=torch.rand((10, 11), dtype=torch.float32),
+        position=torch.rand((10, 3), dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7 + [True] * 3),
+    )
 
 
 def test_build_e3nn_directly_kwargs(e3nn_kwargs):
@@ -68,3 +82,26 @@ def test_build_e3nn_from_e3nn_network(e3nn_kwargs):
     assert len(conv.fc.hs) == len(ref_conv.fc.hs)
     assert conv.fc.hs[1] == ref_conv.fc.hs[1]
     assert conv.num_neighbors == ref_conv.num_neighbors
+
+
+def test_forward_maintains_original_data(e3nn_kwargs, model_input):
+    model = E3NN(**e3nn_kwargs)
+    orig_data = deepcopy(model_input)
+
+    model_pred = model(model_input)
+    # Make sure data features were changed in pred but not in orig
+    assert model_pred.node_features.shape != orig_data.node_features.shape
+    # Make sure position data stays unchanged
+    assert torch.all(model_pred.position == orig_data.position)
+
+
+@pytest.mark.parametrize("fix_device", [False, True])
+def test_e3nn_rep_model_forward(e3nn_kwargs, model_input, fix_device):
+    conv_model = E3NN(**e3nn_kwargs)
+    model = Model(
+        representation=conv_model._get_representation(),
+        strategy=conv_model._get_delta_strategy(),
+        fix_device=fix_device,
+    )
+
+    model(model_input)

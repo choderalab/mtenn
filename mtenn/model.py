@@ -7,6 +7,7 @@ import os
 import torch
 
 from mtenn.combination import Combination
+from mtenn.data import ModelInput
 from mtenn.representation import Representation
 from mtenn.strategy import ComplexOnlyStrategy, Strategy
 from mtenn.readout import Readout
@@ -118,13 +119,13 @@ class Model(torch.nn.Module):
 
         device = next(self.parameters()).device
         tmp_data = {}
-        for k, v in data.items():
+        for k, v in data._asdict().items():
             try:
                 tmp_data[k] = v.to(device)
             except AttributeError:
                 tmp_data[k] = v
 
-        return tmp_data
+        return ModelInput(**tmp_data)
 
     @staticmethod
     def _split_parts(comp):
@@ -145,14 +146,16 @@ class Model(torch.nn.Module):
         dict[str, object]
             Ligand representation
         """
-        try:
-            idx = comp["lig"]
-        except KeyError:
-            raise RuntimeError('Data object has no key "lig".')
+        idx = comp.ligand_index
+        if idx is None:
+            raise RuntimeError(
+                "Data object has no ligand_index, unable to automatically separate "
+                "protein and ligand."
+            )
 
         prot_rep = {}
         lig_rep = {}
-        for k, v in comp.items():
+        for k, v in comp._asdict().items():
             if type(v) is not torch.Tensor:
                 prot_rep[k] = v
                 lig_rep[k] = v
@@ -160,7 +163,7 @@ class Model(torch.nn.Module):
                 prot_rep[k] = v[~idx]
                 lig_rep[k] = v[idx]
 
-        return prot_rep, lig_rep
+        return ModelInput(**prot_rep), ModelInput(**lig_rep)
 
 
 class GroupedModel(Model):
