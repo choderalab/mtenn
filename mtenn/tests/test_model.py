@@ -118,24 +118,21 @@ def toy_inputs_batched():
     """
 
     # Match dtype with defaults for torch models
-    complex_pose = {
-        "x": torch.arange(10, dtype=torch.float32),
-        "lig": torch.tensor([False] * 7 + [True] * 3),
-        "target": 0.0,
-        "batch": torch.tensor([0, 0, 1, 1, 2, 2, 2, 0, 1, 2]),
-    }
-    prot_pose = {
-        "x": torch.arange(7, dtype=torch.float32),
-        "lig": torch.tensor([False] * 7),
-        "target": 0.0,
-        "batch": torch.tensor([0, 0, 1, 1, 2, 2, 2]),
-    }
-    lig_pose = {
-        "x": torch.arange(7, 10, dtype=torch.float32),
-        "lig": torch.tensor([True] * 3),
-        "target": 0.0,
-        "batch": torch.tensor([0, 1, 2]),
-    }
+    complex_pose = ModelInput(
+        node_features=torch.arange(10, dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7 + [True] * 3),
+        batch=torch.tensor([0, 0, 1, 1, 2, 2, 2, 0, 1, 2]),
+    )
+    prot_pose = ModelInput(
+        node_features=torch.arange(7, dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7),
+        batch=torch.tensor([0, 0, 1, 1, 2, 2, 2]),
+    )
+    lig_pose = ModelInput(
+        node_features=torch.arange(7, 10, dtype=torch.float32),
+        ligand_index=torch.tensor([True] * 3),
+        batch=torch.tensor([0, 1, 2]),
+    )
 
     return (complex_pose, prot_pose, lig_pose)
 
@@ -179,8 +176,9 @@ def test_model_forward_explicit_parts_batched(toy_model_setup, toy_inputs_batche
     model = Model(**toy_model_setup)
 
     pred = model(*toy_inputs_batched)  # complex, protein, lig
-    target = toy_inputs_batched[0]["x"].sum() - (
-        toy_inputs_batched[1]["x"].sum() + toy_inputs_batched[2]["x"].sum()
+    target = toy_inputs_batched[0].node_features.sum() - (
+        toy_inputs_batched[1].node_features.sum()
+        + toy_inputs_batched[2].node_features.sum()
     )
 
     assert pred[0] == target + 5
