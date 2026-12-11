@@ -7,6 +7,7 @@ import torch
 
 from mtenn.conversion_utils.e3nn import E3NN
 from mtenn.data import ModelInput
+from mtenn.model import Model
 
 
 @pytest.fixture
@@ -91,3 +92,13 @@ def test_forward_maintains_original_data(e3nn_kwargs, model_input):
     assert model_pred.node_features.shape != orig_data.node_features.shape
     # Make sure position data stays unchanged
     assert torch.all(model_pred.position == orig_data.position)
+
+
+def test_e3nn_rep_model_forward(e3nn_kwargs, model_input):
+    conv_model = E3NN(**e3nn_kwargs)
+    model = Model(
+        representation=conv_model._get_representation(),
+        strategy=conv_model._get_delta_strategy(),
+    )
+
+    model(model_input)
