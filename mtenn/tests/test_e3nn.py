@@ -34,6 +34,7 @@ def model_input():
     return ModelInput(
         node_features=torch.rand((10, 11), dtype=torch.float32),
         position=torch.rand((10, 3), dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7 + [True] * 3),
     )
 
 
