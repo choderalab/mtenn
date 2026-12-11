@@ -146,14 +146,16 @@ class Model(torch.nn.Module):
         dict[str, object]
             Ligand representation
         """
-        try:
-            idx = comp["lig"]
-        except KeyError:
-            raise RuntimeError('Data object has no key "lig".')
+        idx = comp.ligand_index
+        if idx is None:
+            raise RuntimeError(
+                "Data object has no ligand_index, unable to automatically separate "
+                "protein and ligand."
+            )
 
         prot_rep = {}
         lig_rep = {}
-        for k, v in comp.items():
+        for k, v in comp._asdict().items():
             if type(v) is not torch.Tensor:
                 prot_rep[k] = v
                 lig_rep[k] = v
@@ -161,7 +163,7 @@ class Model(torch.nn.Module):
                 prot_rep[k] = v[~idx]
                 lig_rep[k] = v[idx]
 
-        return prot_rep, lig_rep
+        return ModelInput(**prot_rep), ModelInput(**lig_rep)
 
 
 class GroupedModel(Model):
