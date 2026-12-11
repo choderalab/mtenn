@@ -94,11 +94,13 @@ def test_forward_maintains_original_data(e3nn_kwargs, model_input):
     assert torch.all(model_pred.position == orig_data.position)
 
 
-def test_e3nn_rep_model_forward(e3nn_kwargs, model_input):
+@pytest.mark.parametrize("fix_device", [False, True])
+def test_e3nn_rep_model_forward(e3nn_kwargs, model_input, fix_device):
     conv_model = E3NN(**e3nn_kwargs)
     model = Model(
         representation=conv_model._get_representation(),
         strategy=conv_model._get_delta_strategy(),
+        fix_device=fix_device,
     )
 
     model(model_input)
