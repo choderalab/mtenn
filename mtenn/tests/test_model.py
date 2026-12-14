@@ -190,7 +190,10 @@ def test_model_forward_explicit_parts_batched(toy_model_setup, toy_inputs_batche
     # )
 
     assert torch.all(pred[0] == target + 5, dim=None)
-    assert pred[1] == [target]
+
+    assert isinstance(pred[1], list)
+    assert len(pred[1]) == 1
+    assert torch.all(pred[1][0] == target, dim=None)
 
 
 def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
@@ -217,7 +220,10 @@ def test_model_forward_auto_splitting_batched(toy_model_setup, toy_inputs_batche
     target = toy_inputs_batched[-1]
 
     assert torch.all(pred[0] == target + 5, dim=None)
-    assert pred[1] == [target]  # this is pre-Readout
+
+    assert isinstance(pred[1], list)
+    assert len(pred[1]) == 1
+    assert torch.all(pred[1][0] == target, dim=None)  # this is pre-Readout
 
 
 def test_model_forward_no_readout(toy_model_setup, toy_inputs):
