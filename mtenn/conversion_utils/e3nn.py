@@ -257,7 +257,8 @@ class E3NN(Network):
             model = E3NN(model_kwargs)
 
         # Get representation module
-        representation = model._get_representation(reduce_output=strategy == "concat")
+        # representation = model._get_representation(reduce_output=strategy == "concat")
+        representation = model._get_representation()
 
         # Construct strategy module based on model and
         #  representation (if necessary)
