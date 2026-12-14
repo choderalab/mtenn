@@ -77,6 +77,7 @@ class Model(torch.nn.Module):
         """
         # This implementation of the forward function assumes the
         #  get_representation function takes a single data object
+
         tmp_comp = self._fix_device(comp)
         complex_rep = self.get_representation(tmp_comp)
 
@@ -110,19 +111,19 @@ class Model(torch.nn.Module):
                 batch_complex_rep = ModelInput(**batch_complex_rep)
 
                 batch_parts_rep = []
-                for rep in parts_rep:
+                for rep_idx, rep in enumerate(parts_rep):
                     cur_rep = {}
                     for k, v in rep._asdict().items():
                         if v is None:
                             continue
                         if type(v) is not torch.Tensor:
                             cur_rep[k] = v[batch_id]
-                        elif v.shape[0] == len(tmp_comp.batch.unique()):
+                        elif v.shape[0] == len(parts[rep_idx].batch.unique()):
                             # Access batch dimension directly, using list as index to keep
                             # dimensionality
                             cur_rep[k] = v[[batch_id], ...]
                         else:
-                            idx = rep.batch == batch_id
+                            idx = parts[rep_idx].batch == batch_id
                             cur_rep[k] = v[idx]
 
                     # No batching for Strategy layer
