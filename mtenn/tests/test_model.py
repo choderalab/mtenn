@@ -197,6 +197,19 @@ def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
     assert pred[1] == [target]  # this is pre-Readout
 
 
+def test_model_forward_auto_splitting_batched(toy_model_setup, toy_inputs_batched):
+    model = Model(**toy_model_setup)
+
+    pred = model(toy_inputs_batched[0])  # just complex
+    target = toy_inputs_batched[0].node_features.sum() - (
+        toy_inputs_batched[1].node_features.sum()
+        + toy_inputs_batched[2].node_features.sum()
+    )
+
+    assert pred[0] == target + 5
+    assert pred[1] == [target]  # this is pre-Readout
+
+
 def test_model_forward_no_readout(toy_model_setup, toy_inputs):
     model = Model(
         representation=toy_model_setup["representation"],
@@ -210,6 +223,20 @@ def test_model_forward_no_readout(toy_model_setup, toy_inputs):
 
     assert pred[0] == target
     assert pred[1] == [target]
+
+
+def test_batched_preds_shape_explicit_parts(toy_model_setup, toy_inputs_batched):
+    model = Model(**toy_model_setup)
+
+    pred = model(*toy_inputs_batched)  # complex, protein, lig
+    assert pred[0].shape == (3, 1)
+
+
+def test_batched_preds_shape_auto_splitting(toy_model_setup, toy_inputs_batched):
+    model = Model(**toy_model_setup)
+
+    pred = model(toy_inputs_batched[0])  # just complex
+    assert pred[0].shape == (3, 1)
 
 
 def test_grouped_model_building(toy_grouped_model_setup):
