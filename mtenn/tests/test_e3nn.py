@@ -38,6 +38,16 @@ def model_input():
     )
 
 
+@pytest.fixture
+def model_input_batched():
+    return ModelInput(
+        node_features=torch.rand((10, 11), dtype=torch.float32),
+        position=torch.rand((10, 3), dtype=torch.float32),
+        ligand_index=torch.tensor([False] * 7 + [True] * 3),
+        batch=torch.tensor([0, 0, 1, 1, 2, 2, 2, 0, 1, 2]),
+    )
+
+
 def test_build_e3nn_directly_kwargs(e3nn_kwargs):
     model = E3NN(**e3nn_kwargs)
 
@@ -105,3 +115,15 @@ def test_e3nn_rep_model_forward(e3nn_kwargs, model_input, fix_device):
     )
 
     model(model_input)
+
+
+@pytest.mark.parametrize("fix_device", [False, True])
+def test_e3nn_rep_model_forward_batched(e3nn_kwargs, model_input_batched, fix_device):
+    conv_model = E3NN(**e3nn_kwargs)
+    model = Model(
+        representation=conv_model._get_representation(),
+        strategy=conv_model._get_delta_strategy(),
+        fix_device=fix_device,
+    )
+
+    model(model_input_batched)
