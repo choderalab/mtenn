@@ -1,4 +1,6 @@
 from copy import deepcopy
+
+from e3nn.o3 import Irreps
 import numpy as np
 import pytest
 import torch
@@ -10,7 +12,20 @@ from mtenn.data import ModelInput
 
 @pytest.fixture()
 def models_and_inputs():
-    model_test = E3NN(irreps_in="10xe", irreps_hidden="5x0e", layers=2)
+    model_test = E3NN(
+        irreps_in="10x0e",
+        irreps_hidden="5x0e",
+        irreps_out="1x0e",
+        irreps_node_attr=None,
+        irreps_edge_attr=Irreps.spherical_harmonics(1),
+        layers=2,
+        max_radius=4,
+        number_of_basis=10,
+        radial_layers=2,
+        radial_neurons=16,
+        num_neighbors=3,
+        num_nodes=10,
+    )
     model_ref = deepcopy(model_test)
     model_ref = E3NN.get_model(model_ref, strategy="complex")
 
