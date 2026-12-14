@@ -29,16 +29,18 @@ def models_and_inputs():
     model_ref = deepcopy(model_test)
     model_ref = E3NN.get_model(model_ref, strategy="complex")
 
-    elem_list = torch.randint(10, size=(10,))
+    elem_list = torch.nn.functional.one_hot(torch.randint(10, size=(10,))).to(
+        dtype=torch.float32
+    )
     inp_list = [
         ModelInput(
             node_features=elem_list,
-            position=torch.rand((10, 3)) * 10,
+            position=torch.rand((10, 3), dtype=torch.float32) * 10,
             ligand_index=torch.zeros(10, dtype=bool),
         )
         for _ in range(5)
     ]
-    target = torch.rand(1)
+    target = torch.rand(1, dtype=torch.float32)
     target_pose = torch.randint(0, len(inp_list), ())
     loss_func_pred = torch.nn.MSELoss()
     loss_func_pose = torch.nn.CrossEntropyLoss()
