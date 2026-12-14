@@ -96,27 +96,37 @@ class Model(torch.nn.Module):
                 for k, v in complex_rep._asdict().items():
                     if v is None:
                         continue
-                    if (type(v) is not torch.Tensor) or (
-                        v.shape[0] == len(tmp_comp.batch.unique())
-                    ):
+                    if type(v) is not torch.Tensor:
                         batch_complex_rep[k] = v[batch_id]
+                    elif v.shape[0] == len(tmp_comp.batch.unique()):
+                        # Access batch dimension directly, using list as index to keep
+                        # dimensionality
+                        batch_complex_rep[k] = v[[batch_id], ...]
                     else:
                         idx = tmp_comp.batch == batch_id
-                        batch_complex_rep[k] = v[~idx]
+                        batch_complex_rep[k] = v[idx]
+                # No batching for Strategy layer
+                batch_complex_rep["batch"] = None
                 batch_complex_rep = ModelInput(**batch_complex_rep)
 
                 batch_parts_rep = []
                 for rep in parts_rep:
                     cur_rep = {}
-                    for k, v in complex_rep._asdict().items():
+                    for k, v in rep._asdict().items():
                         if v is None:
                             continue
                         if type(v) is not torch.Tensor:
                             cur_rep[k] = v[batch_id]
+                        elif v.shape[0] == len(tmp_comp.batch.unique()):
+                            # Access batch dimension directly, using list as index to keep
+                            # dimensionality
+                            cur_rep[k] = v[[batch_id], ...]
                         else:
-                            idx = tmp_comp.batch == batch_id
-                            cur_rep[k] = v[~idx]
+                            idx = rep.batch == batch_id
+                            cur_rep[k] = v[idx]
 
+                    # No batching for Strategy layer
+                    cur_rep["batch"] = None
                     batch_parts_rep += [ModelInput(**cur_rep)]
 
                 energy_val += [self.strategy(batch_complex_rep, *batch_parts_rep)]
