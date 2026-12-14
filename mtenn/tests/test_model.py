@@ -24,7 +24,7 @@ def toy_model_setup():
             super().__init__()
 
         def forward(self, data):
-            return torch.nn.Identity()(data.node_features)
+            return ModelInput(node_features=torch.nn.Identity()(data.node_features))
 
     class ToyStrategy(Strategy):
         """
@@ -35,7 +35,9 @@ def toy_model_setup():
             super().__init__()
 
         def forward(self, comp, *parts):
-            return comp.sum() - sum([p.sum() for p in parts])
+            return comp.node_features.sum() - sum(
+                [p.node_features.sum() for p in parts]
+            )
 
     class ToyReadout(Readout):
         """
@@ -157,7 +159,7 @@ def test_model_building(toy_model_setup):
 def test_model_get_representation(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
     for inp in toy_inputs:
-        assert (model.get_representation(inp) == inp.node_features).all()
+        assert (model.get_representation(inp).node_features == inp.node_features).all()
 
 
 def test_model_forward_explicit_parts(toy_model_setup, toy_inputs):
@@ -181,7 +183,7 @@ def test_model_forward_explicit_parts_batched(toy_model_setup, toy_inputs_batche
         + toy_inputs_batched[2].node_features.sum()
     )
 
-    assert pred[0] == target + 5
+    assert torch.all(pred[0] == target + 5, dim=None)
     assert pred[1] == [target]
 
 
@@ -206,7 +208,7 @@ def test_model_forward_auto_splitting_batched(toy_model_setup, toy_inputs_batche
         + toy_inputs_batched[2].node_features.sum()
     )
 
-    assert pred[0] == target + 5
+    assert torch.all(pred[0] == target + 5, dim=None)
     assert pred[1] == [target]  # this is pre-Readout
 
 
@@ -229,14 +231,14 @@ def test_batched_preds_shape_explicit_parts(toy_model_setup, toy_inputs_batched)
     model = Model(**toy_model_setup)
 
     pred = model(*toy_inputs_batched)  # complex, protein, lig
-    assert pred[0].shape == (3, 1)
+    assert pred[0].shape == (3,)
 
 
 def test_batched_preds_shape_auto_splitting(toy_model_setup, toy_inputs_batched):
     model = Model(**toy_model_setup)
 
     pred = model(toy_inputs_batched[0])  # just complex
-    assert pred[0].shape == (3, 1)
+    assert pred[0].shape == (3,)
 
 
 def test_grouped_model_building(toy_grouped_model_setup):
