@@ -4,24 +4,23 @@ import pytest
 import torch
 
 from mtenn.combination import BoltzmannCombination, MeanCombination, MaxCombination
-from mtenn.conversion_utils.schnet import SchNet
+from mtenn.conversion_utils.e3nn import E3NN
+from mtenn.data import ModelInput
 
 
 @pytest.fixture()
 def models_and_inputs():
-    model_test = SchNet(
-        hidden_channels=2, num_filters=2, num_interactions=2, num_gaussians=2
-    )
+    model_test = E3NN(irreps_in="10xe", irreps_hidden="5x0e", layers=2)
     model_ref = deepcopy(model_test)
-    model_ref = SchNet.get_model(model_ref, strategy="complex")
+    model_ref = E3NN.get_model(model_ref, strategy="complex")
 
-    elem_list = torch.randint(11, size=(10,))
+    elem_list = torch.randint(10, size=(10,))
     inp_list = [
-        {
-            "z": elem_list,
-            "pos": torch.rand((10, 3)) * 10,
-            "lig": torch.ones(10, dtype=bool),
-        }
+        ModelInput(
+            node_features=elem_list,
+            position=torch.rand((10, 3)) * 10,
+            ligand_index=torch.zeros(10, dtype=bool),
+        )
         for _ in range(5)
     ]
     target = torch.rand(1)
@@ -50,7 +49,7 @@ def test_mean_combination(models_and_inputs):
     loss.backward()
 
     # Finish setting up GroupedModel
-    model_test = SchNet.get_model(
+    model_test = E3NN.get_model(
         model_test, grouped=True, strategy="complex", combination=MeanCombination()
     )
 
@@ -62,10 +61,8 @@ def test_mean_combination(models_and_inputs):
     # Compare
     ref_param_dict = dict(model_ref.named_parameters())
     assert all(
-        [
-            np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
-            for n, p in model_test.named_parameters()
-        ]
+        np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
+        for n, p in model_test.named_parameters()
     )
 
 
@@ -79,7 +76,7 @@ def test_max_combination(models_and_inputs):
     loss.backward()
 
     # Finish setting up GroupedModel
-    model_test = SchNet.get_model(
+    model_test = E3NN.get_model(
         model_test,
         grouped=True,
         strategy="complex",
@@ -94,10 +91,8 @@ def test_max_combination(models_and_inputs):
     # Compare
     ref_param_dict = dict(model_ref.named_parameters())
     assert all(
-        [
-            np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
-            for n, p in model_test.named_parameters()
-        ]
+        np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
+        for n, p in model_test.named_parameters()
     )
 
 
@@ -115,7 +110,7 @@ def test_boltzmann_combination(models_and_inputs):
     loss.backward()
 
     # Finish setting up GroupedModel
-    model_test = SchNet.get_model(
+    model_test = E3NN.get_model(
         model_test, grouped=True, strategy="complex", combination=BoltzmannCombination()
     )
 
@@ -127,10 +122,8 @@ def test_boltzmann_combination(models_and_inputs):
     # Compare
     ref_param_dict = dict(model_ref.named_parameters())
     assert all(
-        [
-            np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
-            for n, p in model_test.named_parameters()
-        ]
+        np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
+        for n, p in model_test.named_parameters()
     )
 
 
@@ -159,7 +152,7 @@ def test_boltzmann_combination_multi_loss(models_and_inputs):
     loss.backward()
 
     # Finish setting up GroupedModel
-    model_test = SchNet.get_model(
+    model_test = E3NN.get_model(
         model_test, grouped=True, strategy="complex", combination=BoltzmannCombination()
     )
 
@@ -174,8 +167,6 @@ def test_boltzmann_combination_multi_loss(models_and_inputs):
     # Compare
     ref_param_dict = dict(model_ref.named_parameters())
     assert all(
-        [
-            np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
-            for n, p in model_test.named_parameters()
-        ]
+        np.allclose(p.grad, ref_param_dict[n].grad, atol=5e-7)
+        for n, p in model_test.named_parameters()
     )
