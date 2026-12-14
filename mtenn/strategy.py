@@ -403,4 +403,7 @@ class ComplexOnlyStrategy(Strategy):
             Predicted value
         """
         complex_pred = self.energy_func(comp)
-        return complex_pred
+        if isinstance(complex_pred, ModelInput):
+            return complex_pred.node_features
+        else:
+            return complex_pred
