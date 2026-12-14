@@ -107,8 +107,9 @@ def toy_inputs():
         node_features=torch.arange(7, 10, dtype=torch.float32),
         ligand_index=torch.tensor([True] * 3),
     )
+    target = torch.tensor(0, dtype=torch.float32)
 
-    return (complex_pose, prot_pose, lig_pose)
+    return (complex_pose, prot_pose, lig_pose, target)
 
 
 @pytest.fixture
@@ -135,12 +136,13 @@ def toy_inputs_batched():
         ligand_index=torch.tensor([True] * 3),
         batch=torch.tensor([0, 1, 2]),
     )
+    target = torch.zeros((3,), dtype=torch.float32)
 
-    return (complex_pose, prot_pose, lig_pose)
+    return (complex_pose, prot_pose, lig_pose, target)
 
 
 def test_model_split_part(toy_inputs):
-    complex_pose, prot_pose, lig_pose = toy_inputs
+    complex_pose, prot_pose, lig_pose, _ = toy_inputs
 
     prot_split, lig_split = Model._split_parts(complex_pose)
     assert (prot_pose.node_features == prot_split.node_features).all()
@@ -158,30 +160,34 @@ def test_model_building(toy_model_setup):
 
 def test_model_get_representation(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
-    for inp in toy_inputs:
+    for inp in toy_inputs[:-1]:
         assert (model.get_representation(inp).node_features == inp.node_features).all()
 
 
 def test_model_forward_explicit_parts(toy_model_setup, toy_inputs):
+    *toy_inputs, target = toy_inputs
+
     model = Model(**toy_model_setup)
 
     pred = model(*toy_inputs)  # complex, protein, lig
-    target = toy_inputs[0].node_features.sum() - (
-        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
-    )
+    # target = toy_inputs[0].node_features.sum() - (
+    #     toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
+    # )
 
     assert pred[0] == target + 5
     assert pred[1] == [target]
 
 
 def test_model_forward_explicit_parts_batched(toy_model_setup, toy_inputs_batched):
+    *toy_inputs_batched, target = toy_inputs_batched
+
     model = Model(**toy_model_setup)
 
     pred = model(*toy_inputs_batched)  # complex, protein, lig
-    target = toy_inputs_batched[0].node_features.sum() - (
-        toy_inputs_batched[1].node_features.sum()
-        + toy_inputs_batched[2].node_features.sum()
-    )
+    # target = toy_inputs_batched[0].node_features.sum() - (
+    #     toy_inputs_batched[1].node_features.sum()
+    #     + toy_inputs_batched[2].node_features.sum()
+    # )
 
     assert torch.all(pred[0] == target + 5, dim=None)
     assert pred[1] == [target]
@@ -191,9 +197,10 @@ def test_model_forward_auto_splitting(toy_model_setup, toy_inputs):
     model = Model(**toy_model_setup)
 
     pred = model(toy_inputs[0])  # just complex
-    target = toy_inputs[0].node_features.sum() - (
-        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
-    )
+    # target = toy_inputs[0].node_features.sum() - (
+    #     toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
+    # )
+    target = toy_inputs[-1]
 
     assert pred[0] == target + 5
     assert pred[1] == [target]  # this is pre-Readout
@@ -203,10 +210,11 @@ def test_model_forward_auto_splitting_batched(toy_model_setup, toy_inputs_batche
     model = Model(**toy_model_setup)
 
     pred = model(toy_inputs_batched[0])  # just complex
-    target = toy_inputs_batched[0].node_features.sum() - (
-        toy_inputs_batched[1].node_features.sum()
-        + toy_inputs_batched[2].node_features.sum()
-    )
+    # target = toy_inputs_batched[0].node_features.sum() - (
+    #     toy_inputs_batched[1].node_features.sum()
+    #     + toy_inputs_batched[2].node_features.sum()
+    # )
+    target = toy_inputs_batched[-1]
 
     assert torch.all(pred[0] == target + 5, dim=None)
     assert pred[1] == [target]  # this is pre-Readout
@@ -219,9 +227,10 @@ def test_model_forward_no_readout(toy_model_setup, toy_inputs):
     )
 
     pred = model(toy_inputs[0])  # just complex
-    target = toy_inputs[0].node_features.sum() - (
-        toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
-    )
+    # target = toy_inputs[0].node_features.sum() - (
+    #     toy_inputs[1].node_features.sum() + toy_inputs[2].node_features.sum()
+    # )
+    target = toy_inputs[-1]
 
     assert pred[0] == target
     assert pred[1] == [target]
@@ -230,7 +239,7 @@ def test_model_forward_no_readout(toy_model_setup, toy_inputs):
 def test_batched_preds_shape_explicit_parts(toy_model_setup, toy_inputs_batched):
     model = Model(**toy_model_setup)
 
-    pred = model(*toy_inputs_batched)  # complex, protein, lig
+    pred = model(*toy_inputs_batched[:-1])  # complex, protein, lig
     assert pred[0].shape == (3,)
 
 
