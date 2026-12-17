@@ -6,6 +6,7 @@ unify the framework.
 from collections import namedtuple
 
 import torch
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 """
 namedtuple class that defines expected/available input across models. All data is
@@ -33,6 +34,68 @@ _feature_names = [
 ModelInput = namedtuple(
     "ModelInput", _feature_names, defaults=[None] * len(_feature_names)
 )
+
+
+class ModelInput(BaseModel):
+    model_config = {"frozen": True}
+
+    node_features: torch.Tensor = Field(
+        ...,
+        type=torch.Tensor,
+        description=(
+            "Features that serve as node inputs to the model. These will be "
+            "the inputs/outputs for each successive layer of the model"
+        ),
+    )
+    node_attributes: torch.Tensor | None = Field(
+        None,
+        type=torch.Tensor,
+        description=(
+            "Constant descriptors of nodes that won't change with model layers"
+        ),
+    )
+    edge_features: torch.Tensor | None = Field(
+        None,
+        type=torch.Tensor,
+        description=(
+            "Features that serve as edge inputs to the model. These will be "
+            "the inputs/outputs for each successive layer of the model"
+        ),
+    )
+    edge_attributes: torch.Tensor | None = Field(
+        None,
+        type=torch.Tensor,
+        description=(
+            "Constant descriptors of edges that won't change with model layers"
+        ),
+    )
+    position: torch.Tensor | None = Field(
+        None,
+        type=torch.Tensor,
+        description=(
+            "Constant descriptors of edges that won't change with model layers"
+        ),
+    )
+    batch: torch.Tensor | None = Field(
+        None, type=torch.Tensor, description="Batch labels"
+    )
+    edge_index: torch.Tensor | None = Field(
+        None, type=torch.Tensor, description="Indices for edges between the nodes"
+    )
+    ligand_index: torch.Tensor | None = Field(
+        None,
+        type=torch.Tensor,
+        description="Boolean index for which nodes correspond to ligand atoms",
+    )
+
+    @field_validator("*", mode="after")
+    def enforce_dimensionality(cls, value: torch.Tensor):
+        """
+        Some data (eg ligand_index) may be 1D, want to make sure everything is at least
+        2D of shape (N, ...)
+        """
+        if value.dim() < 2:
+            return value.reshape((-1, 1))
 
 
 def collate_model_inputs(inputs: ModelInput | list[ModelInput]):
