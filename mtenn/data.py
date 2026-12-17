@@ -9,7 +9,7 @@ import torch
 
 """
 namedtuple class that defines expected/available input across models. All data is
-expected to be a ``torch.Tensor``:
+expected to be a ``torch.Tensor`` with shape (N, ...) for N nodes/edges:
  - ``node_features``/``edge_features``: features that serve as inputs to the model,
  these will be the inputs/outputs for each successive layer of the model
  - ``node_attributes``/``edge_attributes``: constant descriptors of nodes/edges, these
