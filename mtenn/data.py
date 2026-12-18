@@ -11,7 +11,8 @@ import torch
 
 """
 namedtuple class that defines expected/available input across models. All data is
-expected to be a ``torch.Tensor`` with shape (N, ...) for N nodes/edges:
+expected to be a ``torch.Tensor`` with shape (N, ...) for N nodes/edges, other than
+target related data:
  - ``node_features``/``edge_features``: features that serve as inputs to the model,
  these will be the inputs/outputs for each successive layer of the model
  - ``node_attributes``/``edge_attributes``: constant descriptors of nodes/edges, these
@@ -21,6 +22,13 @@ expected to be a ``torch.Tensor`` with shape (N, ...) for N nodes/edges:
  - ``edge_index``: precomputed edges
  - ``ligand_index``: boolean index noting which nodes belong to the ligand (True) vs the
  protein (False)
+ - ``target``: target value for this input, multiple targets can be provided by passing
+ data in the shape of (1, M) for M targets
+ - ``target_in_range``: for semiquantitative assays, target value can either be below
+ the assay range (-1), within the assay range (0), or above the assay range (1), should
+ be in the same shape as ``target``
+ - ``target_stderr``: standard error for the target value, should be in the same shape
+ as ``target``
 """
 _feature_names = [
     "node_features",
@@ -31,6 +39,9 @@ _feature_names = [
     "batch",
     "edge_index",
     "ligand_index",
+    "target",
+    "target_in_range",
+    "target_stderr",
 ]
 ModelInput = namedtuple(
     "ModelInput", _feature_names, defaults=[None] * len(_feature_names)
